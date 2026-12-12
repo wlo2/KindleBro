@@ -128,6 +128,14 @@ struct KindleBroApp: App {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { window.makeFirstResponder(nil) }
         }
         
+        // Closing the main window quits the app instead of leaving it in the Dock with no window.
+        // The other windows (Settings, Edit Prompt, About) are useless without it.
+        NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: nil, queue: .main) { note in
+            guard let window = note.object as? NSWindow, window.identifier?.rawValue == "main" else { return }
+            // After the close finishes, so AppKit isn't mid-close when the app quits.
+            DispatchQueue.main.async { NSApp.terminate(nil) }
+        }
+
         // Registered here, not in a view, so it also runs when the main window is closed.
         // queue: nil runs it synchronously, before the app exits.
         NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: nil) { _ in
